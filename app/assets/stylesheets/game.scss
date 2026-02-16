@@ -1,0 +1,621 @@
+// Premium 3D Metallic Glossy Tic Tac Toe - Apple Style
+
+// Ultra Premium Color Palette
+$bg-dark: #000000;
+$bg-space: radial-gradient(ellipse at top, #0a0a1a 0%, #000000 100%);
+$purple-bright: #b84fff;
+$purple-neon: #d946ff;
+$cyan-bright: #00f0ff;
+$magenta-bright: #ff006e;
+$metal-gradient: linear-gradient(165deg,
+  rgba(255, 255, 255, 0.15) 0%,
+  rgba(255, 255, 255, 0.05) 25%,
+  rgba(0, 0, 0, 0.3) 50%,
+  rgba(255, 255, 255, 0.08) 75%,
+  rgba(255, 255, 255, 0.2) 100%
+);
+$glass-ultra: rgba(255, 255, 255, 0.02);
+$glass-border: rgba(255, 255, 255, 0.15);
+$text-color: #ffffff;
+$shadow-mega:
+  0 30px 90px rgba(0, 0, 0, 0.9),
+  0 10px 40px rgba(0, 0, 0, 0.8),
+  0 5px 20px rgba(0, 0, 0, 0.7);
+$glow-purple: 0 0 60px rgba(184, 79, 255, 0.8), 0 0 120px rgba(184, 79, 255, 0.4);
+$glow-cyan: 0 0 60px rgba(0, 240, 255, 0.8), 0 0 120px rgba(0, 240, 255, 0.4);
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: $bg-dark;
+  background-image: $bg-space;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif;
+  overflow: hidden;
+}
+
+.webgl-game-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2rem;
+  position: relative;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.webgl-canvas-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.game-header {
+  text-align: center;
+  margin-bottom: 0;
+  z-index: 100;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.game-title {
+  font-size: 3rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, $purple-neon 0%, $cyan-bright 50%, $purple-neon 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  background-size: 200% 200%;
+  margin: 0 0 1rem 0;
+  filter: drop-shadow(0 0 20px rgba(184, 79, 255, 0.8))
+          drop-shadow(0 0 40px rgba(0, 240, 255, 0.4));
+  letter-spacing: 0.02em;
+  animation: gradientShimmer 3s ease infinite;
+
+  @media (max-width: 768px) {
+    font-size: 2rem;
+  }
+}
+
+@keyframes gradientShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes titleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.game-status {
+  margin-top: 0;
+}
+
+.status-text {
+  font-size: 1.5rem;
+  color: $text-color;
+  font-weight: 600;
+  margin: 0;
+  padding: 1rem 2rem;
+  background: $glass-ultra;
+  backdrop-filter: blur(20px);
+  border-radius: 50px;
+  border: 2px solid $glass-border;
+  box-shadow: $shadow-mega, inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  display: inline-block;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 60%);
+    transition: left 0.5s ease;
+  }
+
+  &:hover::before {
+    left: 100%;
+  }
+
+  &.winner {
+    background: linear-gradient(135deg, $magenta-bright 0%, $purple-neon 100%);
+    border-color: $purple-neon;
+    box-shadow: $glow-purple, $shadow-mega;
+    transform: scale(1.1);
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  &.draw {
+    background: linear-gradient(135deg, #ffd000 0%, #ff6b00 100%);
+    border-color: #ffd000;
+    box-shadow: 0 0 40px rgba(255, 208, 0, 0.6), $shadow-mega;
+    color: #000;
+  }
+
+  @media (max-width: 768px) {
+    font-size: 1.2rem;
+    padding: 0.75rem 1.5rem;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1.1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+.board-wrapper {
+  perspective: 1500px;
+  z-index: 10;
+  animation: floatInSpace 8s ease-in-out infinite;
+}
+
+@keyframes floatInSpace {
+  0%, 100% {
+    transform: translateY(0px) rotateX(0deg);
+  }
+  50% {
+    transform: translateY(-20px) rotateX(2deg);
+  }
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 150px);
+  grid-template-rows: repeat(3, 150px);
+  gap: 18px;
+  padding: 40px;
+  background: rgba(10, 10, 15, 0.6);
+  backdrop-filter: blur(40px) saturate(180%);
+  border-radius: 40px;
+  border: 2px solid $glass-border;
+  box-shadow:
+    $shadow-mega,
+    0 0 100px rgba(184, 79, 255, 0.3),
+    inset 0 2px 4px rgba(255, 255, 255, 0.1),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-style: preserve-3d;
+  transform: translateZ(0px) rotateX(5deg);
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.04) 40%,
+      transparent 100%
+    );
+    border-radius: 40px 40px 0 0;
+    pointer-events: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 30%;
+    background: linear-gradient(0deg,
+      rgba(0, 0, 0, 0.4) 0%,
+      transparent 100%
+    );
+    border-radius: 0 0 40px 40px;
+    pointer-events: none;
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(3, 100px);
+    grid-template-rows: repeat(3, 100px);
+    gap: 10px;
+    padding: 20px;
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: repeat(3, 80px);
+    grid-template-rows: repeat(3, 80px);
+  }
+
+  &.celebration {
+    animation: boardCelebration 0.5s ease-in-out;
+  }
+}
+
+@keyframes boardCelebration {
+  0%, 100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.05) rotate(2deg);
+  }
+  75% {
+    transform: scale(1.05) rotate(-2deg);
+  }
+}
+
+.cell {
+  background:
+    linear-gradient(145deg,
+      rgba(30, 30, 40, 0.7) 0%,
+      rgba(15, 15, 25, 0.9) 50%,
+      rgba(20, 20, 30, 0.8) 100%
+    );
+  border-radius: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 5rem;
+  font-weight: 300;
+  color: $text-color;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.8),
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    inset 0 2px 4px rgba(255, 255, 255, 0.15),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+  transform: translateZ(0px);
+  transform-style: preserve-3d;
+
+  // Ultra glossy metallic highlight
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background:
+      radial-gradient(ellipse at top left,
+        rgba(255, 255, 255, 0.3) 0%,
+        rgba(255, 255, 255, 0.1) 30%,
+        transparent 60%
+      );
+    opacity: 0.5;
+    transition: opacity 0.4s ease, transform 0.6s ease;
+    pointer-events: none;
+  }
+
+  // Bottom shadow for depth
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 10%;
+    right: 10%;
+    height: 40%;
+    background: linear-gradient(0deg,
+      rgba(0, 0, 0, 0.5) 0%,
+      transparent 100%
+    );
+    border-radius: 0 0 24px 24px;
+    pointer-events: none;
+  }
+
+  &:hover:not(.taken) {
+    background:
+      linear-gradient(145deg,
+        rgba(50, 40, 70, 0.9) 0%,
+        rgba(30, 20, 50, 1) 50%,
+        rgba(40, 30, 60, 0.9) 100%
+      );
+    transform: translateZ(30px) scale(1.05);
+    border-color: rgba(184, 79, 255, 0.6);
+    box-shadow:
+      $glow-purple,
+      0 30px 80px rgba(0, 0, 0, 0.9),
+      0 15px 40px rgba(184, 79, 255, 0.3),
+      inset 0 2px 6px rgba(255, 255, 255, 0.25),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.7);
+
+    &::before {
+      opacity: 0.8;
+      transform: rotate(10deg) scale(1.1);
+    }
+  }
+
+  &.taken {
+    cursor: not-allowed;
+    background:
+      linear-gradient(145deg,
+        rgba(20, 20, 30, 0.95) 0%,
+        rgba(10, 10, 20, 1) 50%,
+        rgba(15, 15, 25, 0.95) 100%
+      );
+  }
+
+  &.winner {
+    background:
+      linear-gradient(145deg,
+        rgba(255, 0, 110, 0.4) 0%,
+        rgba(184, 79, 255, 0.4) 50%,
+        rgba(255, 0, 110, 0.4) 100%
+      );
+    animation: winnerPulse 1.2s ease-in-out infinite;
+    border-color: $magenta-bright;
+    transform: translateZ(40px);
+  }
+
+  @media (max-width: 768px) {
+    font-size: 3.5rem;
+    border-radius: 18px;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 3rem;
+  }
+}
+
+@keyframes winnerPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 30px rgba(255, 0, 110, 0.8),
+      0 0 60px rgba(184, 79, 255, 0.6),
+      inset 0 0 20px rgba(255, 0, 110, 0.3);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow:
+      0 0 50px rgba(255, 0, 110, 1),
+      0 0 100px rgba(184, 79, 255, 0.8),
+      inset 0 0 30px rgba(255, 0, 110, 0.5);
+  }
+}
+
+.cell-content {
+  display: inline-block;
+  position: relative;
+  z-index: 1;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+
+  &.animate-in {
+    animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  }
+}
+
+// X's styling - Cyan/Blue
+.cell-content:not(:empty) {
+  &::first-line {
+    // This is a hack - we'll use JavaScript to add classes
+  }
+}
+
+// Specific styling for X and O
+.cell.taken {
+  .cell-content {
+    position: relative;
+
+    // Default for O - Magenta/Pink
+    background: linear-gradient(135deg, $magenta-bright 0%, $purple-neon 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(255, 0, 110, 0.8)) drop-shadow(0 0 40px rgba(217, 70, 255, 0.6));
+  }
+
+  // X gets cyan color
+  &[data-player="X"] .cell-content {
+    background: linear-gradient(135deg, $cyan-bright 0%, $purple-bright 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(0, 240, 255, 0.8)) drop-shadow(0 0 40px rgba(184, 79, 255, 0.6));
+  }
+
+  // O keeps magenta (already styled above as default)
+  &[data-player="O"] .cell-content {
+    background: linear-gradient(135deg, $magenta-bright 0%, $purple-neon 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(255, 0, 110, 0.8)) drop-shadow(0 0 40px rgba(217, 70, 255, 0.6));
+  }
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.2) rotate(180deg);
+  }
+  100% {
+    transform: scale(1) rotate(360deg);
+    opacity: 1;
+  }
+}
+
+.game-controls {
+  margin-top: 0;
+  z-index: 100;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.reset-btn {
+  background: linear-gradient(145deg, rgba(20, 20, 30, 0.8) 0%, rgba(10, 10, 20, 0.9) 100%);
+  backdrop-filter: blur(20px);
+  border: 2px solid $glass-border;
+  color: $text-color;
+  padding: 1rem 2rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow:
+    $shadow-mega,
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 100%);
+    border-radius: 50px 50px 0 0;
+  }
+
+  svg {
+    transition: transform 0.5s ease;
+    position: relative;
+    z-index: 1;
+  }
+
+  &:hover {
+    background: linear-gradient(145deg, $purple-bright 0%, $magenta-bright 100%);
+    border-color: $purple-neon;
+    transform: translateY(-2px);
+    box-shadow:
+      $glow-purple,
+      $shadow-mega,
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+    svg {
+      transform: rotate(360deg);
+    }
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  @media (max-width: 768px) {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+  }
+}
+
+// Particle effects
+.particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.particle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  opacity: 0;
+
+  &.active {
+    animation: particleFloat 2s ease-out forwards;
+  }
+
+  @for $i from 1 through 20 {
+    &:nth-child(#{$i}) {
+      left: random(100) * 1%;
+      top: random(100) * 1%;
+      animation-delay: $i * 0.05s;
+    }
+  }
+}
+
+@keyframes particleFloat {
+  0% {
+    transform: translateY(0) scale(0);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100vh) scale(1);
+    opacity: 0;
+  }
+}
+
+// Background animated gradient
+body::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background:
+    radial-gradient(circle at 20% 50%, rgba(184, 79, 255, 0.15) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(0, 240, 255, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 40% 20%, rgba(255, 0, 110, 0.1) 0%, transparent 50%);
+  animation: gradientShift 20s ease infinite;
+  z-index: 0;
+}
+
+// Additional dark overlay for depth
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background:
+    radial-gradient(circle at center, transparent 0%, rgba(0, 0, 0, 0.4) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes gradientShift {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(5%, -5%) rotate(120deg);
+  }
+  66% {
+    transform: translate(-5%, 5%) rotate(240deg);
+  }
+}
