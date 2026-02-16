@@ -10,6 +10,15 @@ node_modules/
 
 # Ignore all environment files.
 /.env*
+/.env.local
+/.env.*.local
+
+# Ignore Rails master key for decrypting credentials and more.
+/config/master.key
+
+# Ignore Kamal secrets
+/.kamal/secrets
+/.kamal/secrets-*
 
 # Ignore all logfiles and tempfiles.
 /log/*
